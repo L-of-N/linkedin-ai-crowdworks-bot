@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from ai_job_hunter.models import SearchResult
@@ -72,10 +73,17 @@ def _text(result: SearchResult) -> str:
 def _match_rules(text: str, rules: tuple[tuple[tuple[str, ...], str], ...]) -> list[str]:
     matched: list[str] = []
     for keywords, label in rules:
-        if any(keyword.lower() in text for keyword in keywords):
+        if any(_keyword_matches(text, keyword) for keyword in keywords):
             if label not in matched:
                 matched.append(label)
     return matched
+
+
+def _keyword_matches(text: str, keyword: str) -> bool:
+    normalized = keyword.lower()
+    if normalized.isascii() and normalized.isalnum() and len(normalized) <= 3:
+        return re.search(rf"(?<![a-z0-9]){re.escape(normalized)}(?![a-z0-9])", text) is not None
+    return normalized in text
 
 
 def extract_requirements(result: SearchResult) -> RequirementSummary:

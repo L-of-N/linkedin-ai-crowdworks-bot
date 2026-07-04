@@ -28,3 +28,25 @@ def test_defaults_are_used_when_no_keywords_match() -> None:
 
     assert summary.technical
     assert summary.personal
+
+
+def test_short_keywords_match_only_on_token_boundaries() -> None:
+    unrelated = SearchResult(
+        title="HTML email operations assistant",
+        url="https://www.linkedin.com/jobs/view/111/",
+        snippet="Prepare email templates and simple QA notes.",
+    )
+
+    unrelated_summary = extract_requirements(unrelated)
+
+    assert "機械学習の基礎知識" not in unrelated_summary.technical
+
+    ml_result = SearchResult(
+        title="ML data review assistant",
+        url="https://www.linkedin.com/jobs/view/112/",
+        snippet="Review simple ML output labels.",
+    )
+
+    ml_summary = extract_requirements(ml_result)
+
+    assert "機械学習の基礎知識" in ml_summary.technical
