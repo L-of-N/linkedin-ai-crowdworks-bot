@@ -75,6 +75,20 @@ def test_validate_user_profile_requires_compliance_true() -> None:
     assert any(item.path == "compliance.human_review_before_submit" for item in missing)
 
 
+def test_validate_user_profile_rejects_zero_rates() -> None:
+    profile = {**VALID_PROFILE, "rates": {"hourly_jpy": 0, "fixed_min_jpy": 0}}
+
+    missing = validate_user_profile(profile)
+
+    assert any(item.path == "rates.hourly_jpy or rates.fixed_min_jpy" for item in missing)
+
+
+def test_validate_user_profile_accepts_fixed_rate_when_hourly_is_zero() -> None:
+    profile = {**VALID_PROFILE, "rates": {"hourly_jpy": 0, "fixed_min_jpy": 5000}}
+
+    assert validate_user_profile(profile) == []
+
+
 def test_build_application_draft_contains_candidate_and_profile() -> None:
     candidate = normalize_candidate(CANDIDATE_PAYLOAD)
 

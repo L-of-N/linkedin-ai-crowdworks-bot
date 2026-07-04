@@ -74,6 +74,16 @@ def _is_empty(value: Any) -> bool:
     return False
 
 
+def _is_positive_rate(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _format_jpy_rate(value: Any) -> str:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"{value:,}"
+    return str(value)
+
+
 def validate_user_profile(profile: dict[str, Any]) -> list[MissingField]:
     missing: list[MissingField] = []
     for path, label, reason in REQUIRED_FIELDS:
@@ -83,12 +93,12 @@ def validate_user_profile(profile: dict[str, Any]) -> list[MissingField]:
 
     hourly = get_path(profile, "rates.hourly_jpy")
     fixed = get_path(profile, "rates.fixed_min_jpy")
-    if _is_empty(hourly) and _is_empty(fixed):
+    if not _is_positive_rate(hourly) and not _is_positive_rate(fixed):
         missing.append(
             MissingField(
                 path="rates.hourly_jpy or rates.fixed_min_jpy",
                 label="希望単価",
-                reason="時間単価または固定報酬の最低希望のどちらかが必要です。",
+                reason="時間単価または固定報酬の最低希望のどちらかに正の数値が必要です。",
             )
         )
 
@@ -156,11 +166,11 @@ def build_application_draft(candidate: dict[str, Any], profile: dict[str, Any]) 
     tone = get_path(profile, "application_preferences.tone")
 
     rate_line = []
-    if hourly:
-        rate_line.append(f"時間単価: {hourly:,}円" if isinstance(hourly, int) else f"時間単価: {hourly}円")
-    if fixed_min:
+    if _is_positive_rate(hourly):
+        rate_line.append(f"時間単価: {_format_jpy_rate(hourly)}円")
+    if _is_positive_rate(fixed_min):
         rate_line.append(
-            f"固定報酬の最低希望: {fixed_min:,}円" if isinstance(fixed_min, int) else f"固定報酬の最低希望: {fixed_min}円"
+            f"固定報酬の最低希望: {_format_jpy_rate(fixed_min)}円"
         )
     if rate_notes:
         rate_line.append(str(rate_notes))
